@@ -55,9 +55,17 @@ function Save({ title, library, change, open, small = false }) {
     </button>
   );
 }
-const featured = [1644435, 1592806, 1569154, 1532981].map((id) =>
-  picks.find((t) => t.id === id),
-);
+
+// Shuffle once per page load so filtering and saving preserve the browsing order.
+const recommendations = [...picks];
+for (let i = recommendations.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [recommendations[i], recommendations[j]] = [recommendations[j], recommendations[i]];
+}
+
+// Keep spotlight picks out of the first row of posters.
+const featured = recommendations.slice(-4);
+
 function Spotlight(props) {
   const [slide, setSlide] = useState(0);
   const t = featured[slide];
@@ -439,7 +447,7 @@ function App() {
   const list = query
     ? results
     : explore
-      ? picks
+      ? recommendations
       : entries
           .filter((e) => e.watched === (view === "Watched"))
           .reverse()
