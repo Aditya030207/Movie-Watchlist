@@ -1,47 +1,71 @@
-# Movie Watchlist Project
+# Reelmark · Movie Watchlist
 
-Movie Watchlist Project is a web application made using HTML, CSS, and JavaScript. It uses the Watchmode API to fetch movie data and display it on the webpage. The main purpose of this project is to help users search for movies and save them to a watchlist.
+Reelmark is a React app for discovering movies and TV shows, saving titles for later, and rating what you’ve watched. Open a poster for the synopsis, runtime, genres, and trailer when available.
 
-## Project Description
+[Open Reelmark](https://wap-project.netlify.app/)
 
-This project is a simple movie search and watchlist application. Users can search for movies, view details like title, poster, year, and rating, and add or remove movies from their watchlist.
+## Using the library
 
-The project demonstrates API integration, use of JavaScript array methods, and building a responsive user interface.
+- **Explore** the 24 curated titles, browse the top-rated picks, or search Watchmode for more.
+- **Filter** by format, genre, release year, language, or minimum Watchmode rating. Sort by title, year, audience rating, or your own score.
+- **Save** a title with the **+** on its poster. Select the check mark to remove it from your watchlist.
+- **Mark watched** from the details panel or give a title a score from 1 to 10. Rating a title moves it to Watched.
 
-## API Used
+Reelmark uses browser local storage. The React version reads existing lists under `my_saved_movies` and `watched_movies`. No account is required. Each browser profile and site origin has its own library. Clearing site data deletes the library.
 
-This project uses the Watchmode API.
+## Run locally
 
-Base URL:  
-`https://api.watchmode.com/v1/`
+Use Node.js 24 and npm. From the project root, install the locked dependencies.
 
-Note: An API key is required to access the API.
+```sh
+npm ci
+```
 
-## Features
+For live search, create a file named `.env` beside `package.json`. Replace the placeholder with your [Watchmode API key](https://api.watchmode.com/).
 
-- Fetch movie data from the API using `fetch()`
-- Display movie cards dynamically on the page
-- Search movies by title
-- Filter movies based on type (movie/series if available)
-- Sort movies by title and year
-- Add movies to watchlist
-- Remove movies from watchlist
-- Save watchlist using localStorage
-- Show loading indicator while fetching data
-- Show message when no results are found
-- Show message when watchlist is empty
-- Responsive design for different screen sizes
+```dotenv
+WATCHMODE_API_KEY=your_watchmode_key
+```
 
-## Technologies Used
+Keep the key in the server environment. The project ignores `.env` in Git. A `VITE_` prefix would expose the value to browser code.
 
-- HTML  
-- CSS  
-- JavaScript  
-- Watchmode API  
+```sh
+npm run dev
+```
 
-## Project Structure
+Open the local URL printed by Vite. Restart the server after editing `.env`. Without a key, you can still browse the curated catalog, filter titles, and manage your library.
 
-- `index.html` – main HTML file  
-- `style.css` – styling  
-- `script.js` – functionality and API logic  
-- `README.md` – project documentation  
+To preview the production build locally, run these commands in order.
+
+```sh
+npm run build
+npm run preview
+```
+
+## Deploy to Netlify
+
+1. In the Netlify project’s environment variables, add `WATCHMODE_API_KEY` and select **Contains secret values**. Include the Functions scope and the production deploy context. **All scopes** also works.
+2. Deploy from the project root. The settings in [netlify.toml](netlify.toml) build with `npm run build`, publish `dist`, and package `netlify/functions`. Uploading only `dist` leaves out live search.
+3. After changing the key, deploy again. Search for a title outside the featured catalog, such as *Inception*, to verify that live search works.
+
+For a direct deployment to the existing Reelmark site, sign in with the Netlify CLI and run the following from the project root.
+
+```sh
+npx netlify-cli login
+npx netlify-cli deploy --prod --site wap-project
+```
+
+## How search works
+
+[main.jsx](main.jsx) renders the React interface. [movies.js](movies.js) manages title lookups, filters, and browser storage. [catalog.js](catalog.js) supplies the featured collection and fallback search results.
+
+The browser calls the [Watchmode function](netlify/functions/watchmode.mjs) through two GET requests.
+
+| Request | Result |
+| --- | --- |
+| `/.netlify/functions/watchmode?q=Inception` | Up to 12 title matches |
+| `/.netlify/functions/watchmode?id=1184713` | Details for one title |
+
+The function adds the API key on the server. [vite.config.js](vite.config.js) runs that same handler during local development and preview. If the function returns 503, check the environment variable and restart or redeploy. A 429 response means Watchmode has rate-limited requests.
+
+Title information and audience ratings come from [Watchmode](https://api.watchmode.com/). Poster and backdrop images are served by [TMDB](https://www.themoviedb.org/).

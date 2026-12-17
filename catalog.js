@@ -1,4 +1,4 @@
-const catalog = [
+export const catalog = [
   {
     id: 1532981,
     title: "The Batman",
