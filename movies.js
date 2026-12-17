@@ -54,9 +54,20 @@ export async function discoverTitles(signal) {
     }),
   );
   const selected = pools.flatMap((pool) => shuffle(pool).slice(0, 12));
-  const hydrated = await Promise.all(
-    selected.map((t) => details({ ...t, name: t.title || t.name }, signal)),
-  );
+  // Space out detail lookups to stay below Watchmode's burst limit.
+  const hydrated = [];
+  for (let i = 0; i < selected.length && !signal?.aborted; i += 6) {
+    const start = Date.now();
+    const batch = selected.slice(i, i + 6);
+    const results = await Promise.all(
+      batch.map((t) => details({ ...t, name: t.title || t.name }, signal)),
+    );
+    hydrated.push(...results);
+    const delay = 1100 - (Date.now() - start);
+    if (delay > 0 && i + 6 < selected.length && !signal?.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
   const fresh = hydrated.filter((t) => t.poster && t.name && t.genre_names);
   const titles = new Map();
   for (const type of ["movie", "tv_series"]) {
