@@ -6,7 +6,7 @@ Reelmark is a React app for discovering movies and TV shows, saving titles for l
 
 ## Using the library
 
-- **Explore** the 24 curated titles, browse the top-rated picks, or search Watchmode for more.
+- **Explore** a random selection of movies and shows on every page load, browse the top-rated picks, or search Watchmode for more.
 - **Filter** by format, genre, release year, language, or minimum Watchmode rating. Sort by title, year, audience rating, or your own score.
 - **Save** a title with the **+** on its poster. Select the check mark to remove it from your watchlist.
 - **Mark watched** from the details panel or give a title a score from 1 to 10. Rating a title moves it to Watched.
@@ -57,12 +57,13 @@ npx netlify-cli deploy --prod --site wap-project
 
 ## How search works
 
-[main.jsx](main.jsx) renders the React interface. [movies.js](movies.js) manages title lookups, filters, and browser storage. [catalog.js](catalog.js) supplies the featured collection and fallback search results.
+[main.jsx](main.jsx) renders the React interface. [movies.js](movies.js) manages title lookups, filters, and browser storage. [catalog.js](catalog.js) provides a fallback for unavailable results. Each page load samples 12 movies and 12 shows from two cached Watchmode lists of up to 100 titles each. The selection stays stable while browsing.
 
-The browser calls the [Watchmode function](netlify/functions/watchmode.mjs) through two GET requests.
+The browser calls the [Watchmode function](netlify/functions/watchmode.mjs) through these GET requests.
 
 | Request | Result |
 | --- | --- |
+| `/.netlify/functions/watchmode?discover=movie` or `?discover=tv_series` | Popular titles for the random selection |
 | `/.netlify/functions/watchmode?q=Inception` | Up to 12 title matches |
 | `/.netlify/functions/watchmode?id=1184713` | Details for one title |
 

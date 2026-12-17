@@ -34,6 +34,47 @@ export async function details(title, signal) {
     return title;
   }
 }
+function shuffle(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export async function discoverTitles(signal) {
+  const pools = await Promise.all(
+    ["movie", "tv_series"].map(async (discover) => {
+      try {
+        return await request({ discover }, signal);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  const selected = pools.flatMap((pool) => shuffle(pool).slice(0, 12));
+  const hydrated = await Promise.all(
+    selected.map((t) => details({ ...t, name: t.title || t.name }, signal)),
+  );
+  const fresh = hydrated.filter((t) => t.poster && t.name && t.genre_names);
+  const titles = new Map();
+  for (const type of ["movie", "tv_series"]) {
+    const candidates = [...fresh, ...shuffle(picks)].filter(
+      (t) => t.type === type,
+    );
+    const unique = new Map(candidates.map((t) => [t.id, t]));
+    for (const t of [...unique.values()].slice(0, 12)) titles.set(t.id, t);
+  }
+  const items = shuffle([
+    ...titles.values(),
+    ...shuffle(picks)
+      .filter((t) => !titles.has(t.id))
+      .slice(0, 24 - titles.size),
+  ]);
+  return { items, offline: !fresh.length };
+}
+
 export async function searchTitles(q, signal) {
   const results = await request({ q }, signal);
   return Promise.all(

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   picks,
+  discoverTitles,
   language,
   format,
   rating,
@@ -56,17 +57,7 @@ function Save({ title, library, change, open, small = false }) {
   );
 }
 
-// Shuffle once per page load so filtering and saving preserve the browsing order.
-const recommendations = [...picks];
-for (let i = recommendations.length - 1; i > 0; i--) {
-  const j = Math.floor(Math.random() * (i + 1));
-  [recommendations[i], recommendations[j]] = [recommendations[j], recommendations[i]];
-}
-
-// Keep spotlight picks out of the first row of posters.
-const featured = recommendations.slice(-4);
-
-function Spotlight(props) {
+function Spotlight({ featured, ...props }) {
   const [slide, setSlide] = useState(0);
   const t = featured[slide];
   function step(by) {
@@ -328,6 +319,25 @@ function Filters({ heading, list, filters, setFilters }) {
   );
 }
 function App() {
+  const [discovery, setDiscovery] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let active = true;
+    discoverTitles(controller.signal)
+      .then((data) => {
+        if (active) setDiscovery(data);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
+  const recommendations = discovery?.items ?? [];
+  const featured = recommendations.filter((t) => t.backdrop).slice(-4);
+
   const [library, setLibrary] = useState(readLibrary);
   const [view, setView] = useState("Explore");
   const [selected, open] = useState(null);
@@ -511,7 +521,12 @@ function App() {
         </div>
       </header>
       <main className="wrap">
-        {explore && <Spotlight {...props} />}
+        {explore && !discovery && (
+          <div className="loading-feature" aria-hidden="true" />
+        )}
+        {explore && featured.length > 0 && (
+          <Spotlight featured={featured} {...props} />
+        )}
         <Filters
           heading={
             query ? "Results for “" + query + "”" : explore ? "Discover" : view
@@ -521,43 +536,49 @@ function App() {
           setFilters={setFilters}
         />
         <p id="notice" role="status">
-          {notice}
+          {explore && !discovery
+            ? "Finding movies and shows…"
+            : explore && discovery.offline
+              ? "Live recommendations unavailable. Showing the saved catalog."
+              : notice}
         </p>
         <div className="layout">
           <section id="grid" aria-label="Titles">
             {shown.map((t) => (
               <Card key={t.id} title={t} {...props} />
             ))}
-            {!shown.length && notice !== "Searching…" && (
-              <div className="empty">
-                <h2>
-                  {list.length
-                    ? "No matches for these filters"
-                    : query
-                      ? "No results"
-                      : view === "Watchlist"
-                        ? "Your watchlist is empty"
-                        : "No watched titles yet"}
-                </h2>
-                <p>
-                  {list.length
-                    ? "Try a wider selection."
-                    : query
-                      ? "Try a different title."
-                      : view === "Watchlist"
-                        ? "Use + on any poster to save it here."
-                        : "Open a title and mark it watched or give it a rating."}
-                </p>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    list.length ? setFilters({}) : navigate("Explore")
-                  }
-                >
-                  {list.length ? "Reset filters" : "Explore titles"}
-                </button>
-              </div>
-            )}
+            {!shown.length &&
+              (!explore || discovery) &&
+              notice !== "Searching…" && (
+                <div className="empty">
+                  <h2>
+                    {list.length
+                      ? "No matches for these filters"
+                      : query
+                        ? "No results"
+                        : view === "Watchlist"
+                          ? "Your watchlist is empty"
+                          : "No watched titles yet"}
+                  </h2>
+                  <p>
+                    {list.length
+                      ? "Try a wider selection."
+                      : query
+                        ? "Try a different title."
+                        : view === "Watchlist"
+                          ? "Use + on any poster to save it here."
+                          : "Open a title and mark it watched or give it a rating."}
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      list.length ? setFilters({}) : navigate("Explore")
+                    }
+                  >
+                    {list.length ? "Reset filters" : "Explore titles"}
+                  </button>
+                </div>
+              )}
           </section>
           {explore && shown.length >= 5 && (
             <aside>

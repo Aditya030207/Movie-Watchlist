@@ -748,3 +748,23 @@ dialog::backdrop {
     font-size: 16px;
   }
 }
+
+.loading-feature {
+  margin-top: 26px;
+  min-height: clamp(340px, 29vw, 415px);
+  border-radius: 22px;
+  background: linear-gradient(110deg, #18171e, #272232, #18171e);
+  background-size: 200% 100%;
+  animation: loading 1.4s ease-in-out infinite alternate;
+}
+@keyframes loading {
+  to {
+    background-position: 100% 0;
+  }
+}
+@media (max-width: 780px) {
+  .loading-feature {
+    min-height: 400px;
+    margin-top: 16px;
+  }
+}

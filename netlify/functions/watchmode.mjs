@@ -3,9 +3,14 @@ export default async function watchmode(request) {
   const params = new URL(request.url).searchParams;
   const id = params.get("id");
   const query = params.get("q")?.trim();
-  const valid = id
-    ? /^\d{1,12}$/.test(id) && !query
-    : query && query.length <= 100;
+  const discover = params.get("discover");
+  const valid =
+    [id, query, discover].filter(Boolean).length === 1 &&
+    (discover
+      ? ["movie", "tv_series"].includes(discover)
+      : id
+        ? /^\d{1,12}$/.test(id)
+        : query && query.length <= 100);
   if (!valid)
     return Response.json({ error: "Invalid request" }, { status: 400 });
   const key = process.env.WATCHMODE_API_KEY;
@@ -15,10 +20,14 @@ export default async function watchmode(request) {
       { status: 503 },
     );
   const url = new URL(
-    id ? "title/" + id + "/details/" : "search/",
+    discover ? "list-titles/" : id ? "title/" + id + "/details/" : "search/",
     "https://api.watchmode.com/v1/",
   );
-  if (!id) {
+  if (discover) {
+    url.searchParams.set("types", discover);
+    url.searchParams.set("sort_by", "popularity_desc");
+    url.searchParams.set("limit", "100");
+  } else if (!id) {
     url.searchParams.set("search_field", "name");
     url.searchParams.set("search_value", query);
   }
@@ -52,11 +61,17 @@ export default async function watchmode(request) {
           .filter((field) => title[field] != null)
           .map((field) => [field, title[field]]),
       );
-    const result = id ? pick(data) : data.title_results.slice(0, 12).map(pick);
+    const result = discover
+      ? data.titles.map(pick)
+      : id
+        ? pick(data)
+        : data.title_results.slice(0, 12).map(pick);
     return Response.json(result, {
       headers: {
         "Cache-Control": "public, max-age=3600",
-        "Netlify-CDN-Cache-Control": "public, s-maxage=86400",
+        "Netlify-CDN-Cache-Control": id
+          ? "public, s-maxage=1209600"
+          : "public, s-maxage=86400",
       },
     });
   } catch {
